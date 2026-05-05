@@ -152,11 +152,26 @@ def generate_answer(query: str, retrieval_result: dict) -> dict:
     if answer is None:
         answer = "⚠️ No LLM available. Please check your API keys in .env."
 
-    sources = list({
-        c.get("source_file") or c.get("file_name", "")
-        for c in chunks
-        if c.get("source_file") or c.get("file_name")
-    })
+    seen_sources = set()
+    sources = []
+    for c in chunks:
+        title = c.get("source_file") or c.get("file_name", "")
+        if not title:
+            continue
+            
+        page = c.get("page_number") or c.get("page", "")
+        content = c.get("text_small") or c.get("text", "")
+        score = c.get("similarity", 0.0)
+        
+        sig = f"{title}_{page}"
+        if sig not in seen_sources:
+            seen_sources.add(sig)
+            sources.append({
+                "title": title,
+                "page": page,
+                "content": content,
+                "score": score
+            })
     confidence = (
         round(mean([c.get("similarity", 0.0) for c in chunks]), 4)
         if chunks else 0.0

@@ -74,10 +74,36 @@ module.exports = {
       fontFamily: {
         "inter": ["Inter", "sans-serif"],
         "space-grotesk": ["Space Grotesk", "sans-serif"],
+        "body-md": ["Inter", "sans-serif"],
+        "body-lg": ["Inter", "sans-serif"],
+        "label-caps": ["Space Grotesk", "sans-serif"],
+        "headline-md": ["Inter", "sans-serif"],
+        "headline-lg": ["Inter", "sans-serif"],
+        "display-xl": ["Inter", "sans-serif"]
+      },
+      keyframes: {
+        slideUpFade: {
+            '0%': { opacity: 0, transform: 'translateY(20px)' },
+            '100%': { opacity: 1, transform: 'translateY(0)' },
+        },
+        ambientGlowMove: {
+            '0%, 100%': { transform: 'translate(0, 0) scale(1)' },
+            '50%': { transform: 'translate(-5%, 5%) scale(1.1)' },
+        },
+        fadeIn: {
+            '0%': { opacity: 0, transform: 'translateY(10px)' },
+            '100%': { opacity: 1, transform: 'translateY(0)' },
+        }
+      },
+      animation: {
+        'slide-up-fade': 'slideUpFade 0.6s cubic-bezier(0.16, 1, 0.3, 1) forwards',
+        'ambient-glow': 'ambientGlowMove 15s ease-in-out infinite',
+        'fadeIn': 'fadeIn 0.8s ease-out forwards',
       }
     }
   },
   plugins: [
     require('@tailwindcss/forms'),
+    require('@tailwindcss/container-queries')
   ],
 }

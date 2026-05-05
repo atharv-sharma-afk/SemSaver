@@ -1,5 +1,5 @@
 import React from 'react';
-import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 
 const Sidebar = () => {
@@ -7,73 +7,64 @@ const Sidebar = () => {
   const navigate = useNavigate();
   const { user, logout } = useAuth();
 
-  const allItems = [
-    { name: 'Study Hub', icon: 'bolt', path: '/student', roles: ['student', 'admin'] },
-    { name: 'Professor Portal', icon: 'school', path: '/professor', roles: ['professor', 'admin'] },
-    { name: 'Data Lab', icon: 'insights', path: '/admin', roles: ['admin'] },
-  ];
-
-  const menuItems = allItems.filter(item => item.roles.includes(user?.role));
-
-  const isActive = (path) => location.pathname === path;
-
   const handleLogout = () => {
     logout();
     navigate('/login');
   };
 
+  const navItems = [];
+  
+  if (user?.role === 'student' || user?.role === 'admin' || user?.role === 'professor') {
+    navItems.push({ path: '/student', icon: 'search', label: 'Research' });
+  }
+  if (user?.role === 'professor' || user?.role === 'admin') {
+    navItems.push({ path: '/professor', icon: 'cloud_upload', label: 'Upload' });
+  }
+  if (user?.role === 'admin') {
+    navItems.push({ path: '/admin', icon: 'admin_panel_settings', label: 'Admin' });
+  }
+
   return (
-    <nav className="fixed left-6 top-6 bottom-6 w-64 rounded-3xl border border-white/10 bg-slate-950/40 backdrop-blur-[40px] flex flex-col gap-2 p-4 h-[calc(100vh-48px)] shadow-2xl z-40 divide-y divide-white/5 font-inter text-sm font-medium tracking-wide transition-all duration-300">
-      {/* Header */}
-      <div className="px-2 py-4 pb-6 flex items-center gap-3 border-b border-white/5">
-        <div className="w-10 h-10 rounded-xl bg-primary flex items-center justify-center shadow-lg shadow-primary/20">
-          <span className="material-symbols-outlined text-on-primary">neurology</span>
+    <aside className="fixed left-0 top-0 h-full flex flex-col py-8 w-72 border-r border-white/5 bg-slate-950/30 backdrop-blur-[40px] z-50 shadow-[4px_0_24px_rgba(0,0,0,0.5)]">
+      <div className="px-8 mb-10 flex items-center gap-4 animate-slide-up-fade" style={{ animationDelay: '0.1s' }}>
+        <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-primary/80 to-secondary/80 flex items-center justify-center shadow-[0_0_15px_rgba(166,200,255,0.3)]">
+          <span className="material-symbols-outlined text-background text-xl" style={{ fontVariationSettings: "'FILL' 1" }}>terminal</span>
         </div>
-        <div>
-          <h1 className="text-lg font-bold text-white tracking-tight">SemSaver</h1>
-          <div className="flex items-center gap-1.5 mt-0.5">
-            <span className="w-1.5 h-1.5 rounded-full bg-green-400"></span>
-            <span className="text-[10px] text-slate-400 uppercase tracking-widest font-semibold">{user?.role} Mode</span>
-          </div>
-        </div>
+        <span className="text-xl font-bold tracking-tighter text-white drop-shadow-md">SemSaver</span>
       </div>
 
-      {/* Main Tabs */}
-      <div className="flex-1 py-6 flex flex-col gap-1.5">
-        {menuItems.map((item) => (
-          <Link
-            key={item.name}
-            to={item.path}
-            className={`flex items-center gap-3 px-4 py-3 rounded-2xl transition-all duration-300 ${
-              isActive(item.path)
-                ? 'bg-primary text-on-primary shadow-lg shadow-primary/20'
-                : 'text-slate-400 hover:text-slate-200 hover:bg-white/5'
-            }`}
-          >
-            <span className="material-symbols-outlined text-[20px]">
-              {item.icon}
-            </span>
-            <span>{item.name}</span>
-          </Link>
-        ))}
-      </div>
-
-      {/* Footer / User Profile */}
-      <div className="pt-4 flex flex-col gap-2 border-t border-white/5 mt-auto">
-        <div className="px-3 py-3 mb-2 bg-white/5 rounded-2xl overflow-hidden">
-          <p className="text-[10px] text-slate-500 uppercase tracking-tighter mb-1">Logged in as</p>
-          <p className="text-xs text-slate-300 truncate font-mono">{user?.email}</p>
-        </div>
+      <nav className="flex-1 px-4 space-y-2 animate-slide-up-fade" style={{ animationDelay: '0.3s' }}>
+        <div className="px-4 py-2 text-xs font-label-caps text-outline/70 uppercase tracking-widest mb-4">Menu</div>
         
+        {navItems.map((item) => {
+          const isActive = location.pathname.startsWith(item.path);
+          return (
+            <button
+              key={item.path}
+              onClick={() => navigate(item.path)}
+              className={`w-full ${
+                isActive 
+                  ? 'bg-white/5 text-primary border-l-2 border-primary px-4 py-3.5 rounded-r-lg flex items-center gap-3 active:scale-[0.98] transition-all duration-200 shadow-[inset_0_1px_0_rgba(255,255,255,0.05)] backdrop-blur-sm mb-2 sidebar-item-hover'
+                  : 'text-slate-400 px-4 py-3.5 rounded-lg flex items-center gap-3 transition-all duration-200 sidebar-item-hover mb-2'
+              }`}
+            >
+              <span className="material-symbols-outlined">{item.icon}</span>
+              <span className="truncate font-semibold">{item.label}</span>
+            </button>
+          );
+        })}
+      </nav>
+
+      <div className="mt-auto px-4 space-y-2 pt-6 animate-slide-up-fade" style={{ animationDelay: '0.4s' }}>
         <button 
           onClick={handleLogout}
-          className="flex items-center gap-3 px-4 py-3 rounded-2xl text-red-400 hover:bg-red-500/10 transition-all duration-300"
+          className="w-full text-slate-400 px-4 py-3 rounded-lg flex items-center gap-3 transition-all duration-200 hover:bg-white/5 hover:text-red-400 hover:translate-x-1 sidebar-item-hover"
         >
-          <span className="material-symbols-outlined text-[20px]">logout</span>
-          <span>Sign Out</span>
+          <span className="material-symbols-outlined">logout</span>
+          <span>Logout</span>
         </button>
       </div>
-    </nav>
+    </aside>
   );
 };
 

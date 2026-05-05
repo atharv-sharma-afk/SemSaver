@@ -7,14 +7,12 @@ export const AuthProvider = ({ children }) => {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    // Check for existing session
-    const token = localStorage.getItem('semsaver_token');
-    const role = localStorage.getItem('semsaver_role');
-    const email = localStorage.getItem('semsaver_email');
-
-    if (token && role) {
-      setUser({ token, role, email });
-    }
+    // Clear any stale sessions to ensure login page opens on startup
+    localStorage.removeItem('semsaver_token');
+    localStorage.removeItem('semsaver_role');
+    localStorage.removeItem('semsaver_email');
+    
+    setUser(null);
     setLoading(false);
   }, []);
 

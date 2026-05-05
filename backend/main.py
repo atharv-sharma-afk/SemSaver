@@ -116,7 +116,7 @@ class ChatRequest(BaseModel):
 
 class ChatResponse(BaseModel):
     answer: str
-    sources: List[str]
+    sources: List[dict]
     confidence: float
     graph_path: List[str]
 
