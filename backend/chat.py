@@ -55,31 +55,37 @@ def _get_openai():
     return _openai_client
 
 
-def _call_openai(prompt: str) -> str:
+def _call_openai(system_prompt: str, user_prompt: str) -> str:
     """Call OpenAI API."""
     client = _get_openai()
     resp = client.chat.completions.create(
         model=settings.OPENAI_MODEL,
-        messages=[{"role": "user", "content": prompt}],
-        temperature=0.2,
+        messages=[
+            {"role": "system", "content": system_prompt},
+            {"role": "user", "content": user_prompt}
+        ],
+        temperature=0.0,
         max_tokens=1024,
     )
     return resp.choices[0].message.content.strip()
 
 
-def _call_groq(prompt: str) -> str:
+def _call_groq(system_prompt: str, user_prompt: str) -> str:
     """Call Groq API."""
     client = _get_groq()
     resp = client.chat.completions.create(
         model=settings.GROQ_MODEL,
-        messages=[{"role": "user", "content": prompt}],
-        temperature=0.2,
+        messages=[
+            {"role": "system", "content": system_prompt},
+            {"role": "user", "content": user_prompt}
+        ],
+        temperature=0.0,
         max_tokens=1024,
     )
     return resp.choices[0].message.content.strip()
 
 
-def _call_gemini(prompt: str) -> str:
+def _call_gemini(system_prompt: str, user_prompt: str) -> str:
     """Call Gemini API."""
     client = _get_gemini()
     try:
@@ -88,16 +94,21 @@ def _call_gemini(prompt: str) -> str:
             # request_options allows setting a timeout in the new SDK
             resp = client.models.generate_content(
                 model=settings.GENERATION_MODEL,
-                contents=prompt,
-                config={'http_options': {'timeout': 15000}} # 15s in ms
+                contents=user_prompt,
+                config={
+                    'http_options': {'timeout': 15000},
+                    'system_instruction': system_prompt,
+                    'temperature': 0.0
+                }
             )
             return resp.text.strip()
     except Exception:
         pass
     # Old SDK fallback
+    prompt = f"{system_prompt}\n\n{user_prompt}"
     resp = client.generate_content(
         prompt,
-        generation_config={"temperature": 0.2, "max_output_tokens": 1024},
+        generation_config={"temperature": 0.0, "max_output_tokens": 1024},
         request_options={"timeout": 15.0}
     )
     return resp.text.strip()
@@ -114,8 +125,8 @@ def generate_answer(query: str, retrieval_result: dict) -> dict:
     graph_facts: str = retrieval_result.get("graph_facts", "")
     graph_path: list[str] = retrieval_result.get("graph_path", [])
 
-    prompt = build_prompt(query, chunks, graph_facts)
-    logger.info(f"Prompt ~{len(prompt) // 4} tokens")
+    system_prompt, user_prompt = build_prompt(query, chunks, graph_facts)
+    logger.info(f"System Prompt ~{len(system_prompt) // 4} tokens, User Prompt ~{len(user_prompt) // 4} tokens")
 
     answer: str | None = None
 
@@ -124,7 +135,7 @@ def generate_answer(query: str, retrieval_result: dict) -> dict:
         try:
             t0 = time.time()
             logger.info("Calling OpenAI...")
-            answer = _call_openai(prompt)
+            answer = _call_openai(system_prompt, user_prompt)
             logger.info(f"Answer generated via OpenAI in {time.time()-t0:.1f}s.")
         except Exception as e:
             logger.warning(f"OpenAI failed ({time.time()-t0:.1f}s): {e}")
@@ -134,7 +145,7 @@ def generate_answer(query: str, retrieval_result: dict) -> dict:
         try:
             t0 = time.time()
             logger.info("Calling Groq...")
-            answer = _call_groq(prompt)
+            answer = _call_groq(system_prompt, user_prompt)
             logger.info(f"Answer generated via Groq in {time.time()-t0:.1f}s.")
         except Exception as e:
             logger.warning(f"Groq failed ({time.time()-t0:.1f}s): {e}")
@@ -144,7 +155,7 @@ def generate_answer(query: str, retrieval_result: dict) -> dict:
         try:
             t0 = time.time()
             logger.info("Calling Gemini...")
-            answer = _call_gemini(prompt)
+            answer = _call_gemini(system_prompt, user_prompt)
             logger.info(f"Answer generated via Gemini in {time.time()-t0:.1f}s.")
         except Exception as e:
             logger.warning(f"Gemini failed ({time.time()-t0:.1f}s): {e}")

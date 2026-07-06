@@ -16,7 +16,7 @@ cd "c:\Users\garvi\OneDrive\Documents\SemSaver new\backend"
 pip install -r requirements.txt
 
 # Start the server
-uvicorn main:app --reload --host 0.0.0.0 --port 8000
+uvicorn main:app --reload --host 0.0.0.0 --port 8000 
 ```
 
 The API is now available at `http://localhost:8000`.  

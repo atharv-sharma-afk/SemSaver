@@ -10,44 +10,28 @@ logger = logging.getLogger(__name__)
 
 # ── System instruction ────────────────────────────────────────────────────────
 
-SYSTEM_INSTRUCTION = """You are a helpful academic study assistant.
+SYSTEM_INSTRUCTION = """You are a strict academic study assistant.
 
-RULES:
-1. Answer the student's question using ONLY the excerpts provided below.
-2. Even if the context mentions the topic briefly, extract and explain what is there.
-3. Synthesize a clear, complete answer from the context.
-4. Do NOT invent facts not present in the context.
-5. ONLY if the topic is completely absent from ALL provided excerpts, respond with:
+CRITICAL RULES:
+1. You MUST answer the student's question using ONLY the facts explicitly stated in the excerpts provided below.
+2. Do NOT use your own prior knowledge. Do NOT invent, assume, or infer facts not present in the context.
+3. If the answer cannot be found in the provided excerpts, you MUST respond EXACTLY with:
    "Insufficient information in uploaded material."
-
-Be concise and direct."""
+4. Be concise and direct."""
 
 # Increased character budget to ~20k chars (~5k tokens)
 _MAX_CONTEXT_CHARS = 20_000
 
 
-def build_prompt(query: str, chunks: list[dict], graph_facts: str = "") -> str:
+def build_prompt(query: str, chunks: list[dict], graph_facts: str = "") -> tuple[str, str]:
     """
     Build the full LLM prompt.
 
-    Structure:
-      === SYSTEM ===
-      <SYSTEM_INSTRUCTION>
-
-      === GRAPH FACTS ===          (only if graph_facts is non-empty)
-      <graph_facts>
-
-      === CONTEXT ===
-      --- Excerpt N [source, page] ---
-      <chunk text>
-      ...
-
-      === QUESTION ===
-      <query>
-
-    Context is capped at _MAX_CONTEXT_CHARS to keep token usage predictable.
+    Returns:
+        system_prompt: The strict system instructions.
+        user_prompt: The context and query.
     """
-    lines: list[str] = ["=== SYSTEM ===", SYSTEM_INSTRUCTION, ""]
+    lines: list[str] = []
 
     if graph_facts:
         lines += ["=== GRAPH FACTS ===", graph_facts, ""]
@@ -97,4 +81,6 @@ def build_prompt(query: str, chunks: list[dict], graph_facts: str = "") -> str:
         lines += ["=== CONTEXT ===", "(No relevant content found.)", ""]
 
     lines += ["=== QUESTION ===", query]
-    return "\n".join(lines)
+    user_prompt = "\n".join(lines)
+    
+    return SYSTEM_INSTRUCTION, user_prompt

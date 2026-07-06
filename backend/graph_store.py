@@ -48,7 +48,7 @@ def create_indexes():
     driver = get_driver()
     if not driver: return
     try:
-        with driver.session() as s:
+        with driver.session(database=settings.NEO4J_DATABASE) as s:
             s.run(
                 "CREATE INDEX concept_name IF NOT EXISTS FOR (c:Concept) ON (c.name)",
                 timeout=_TIMEOUT
@@ -65,7 +65,7 @@ def upsert_concept(name: str):
     driver = get_driver()
     if not driver: return
     try:
-        with driver.session() as s:
+        with driver.session(database=settings.NEO4J_DATABASE) as s:
             s.run(
                 "MERGE (c:Concept {name: $name})",
                 name=name.strip().lower(),
@@ -85,7 +85,7 @@ def upsert_concepts(names: list[str]):
     driver = get_driver()
     if not driver: return
     try:
-        with driver.session() as s:
+        with driver.session(database=settings.NEO4J_DATABASE) as s:
             s.run(
                 "UNWIND $names AS name MERGE (c:Concept {name: name})",
                 names=normalized,
@@ -119,7 +119,7 @@ def build_graph_from_chunks(chunks: list[dict]):
         return
 
     try:
-        with driver.session() as s:
+        with driver.session(database=settings.NEO4J_DATABASE) as s:
             # 0. Batch upsert all concepts first
             s.run(
                 "UNWIND $names AS name MERGE (:Concept {name: name})",
@@ -204,7 +204,7 @@ def get_prereq_chain(concept_name: str, max_depth: int = 3) -> list[str]:
     
     logger.info(f"Graph: Fetching prereq chain for {name!r} (max_depth={max_depth})")
     try:
-        with driver.session() as s:
+        with driver.session(database=settings.NEO4J_DATABASE) as s:
             # Cypher path finding naturally prevents infinite loops across the same edges.
             result = s.run(
                 f"""
@@ -235,7 +235,7 @@ def get_related(concept_name: str, limit: int = 5) -> list[str]:
     
     logger.info(f"Graph: Fetching related concepts for {name!r}")
     try:
-        with driver.session() as s:
+        with driver.session(database=settings.NEO4J_DATABASE) as s:
             result = s.run(
                 "MATCH (a:Concept {name:$name})-[:RELATED_TO]->(b:Concept) "
                 "RETURN b.name AS name LIMIT $limit",
@@ -260,7 +260,7 @@ def find_existing_concepts(names: list[str]) -> list[str]:
     
     logger.info(f"Graph: Checking existence of {len(normalized)} candidates")
     try:
-        with driver.session() as s:
+        with driver.session(database=settings.NEO4J_DATABASE) as s:
             result = s.run(
                 "MATCH (c:Concept) WHERE c.name IN $names RETURN c.name AS name",
                 names=normalized,
@@ -272,3 +272,29 @@ def find_existing_concepts(names: list[str]) -> list[str]:
     except Exception as e:
         logger.warning(f"Graph existing concepts lookup failed: {e}")
         return []
+
+
+def get_summary() -> dict:
+    """Return high-level graph statistics: concept node count and relationship count."""
+    driver = get_driver()
+    if not driver:
+        return {"concepts": 0, "relationships": 0}
+    try:
+        with driver.session(database=settings.NEO4J_DATABASE) as s:
+            concept_result = s.run(
+                "MATCH (c:Concept) RETURN count(c) AS total",
+                timeout=_TIMEOUT
+            )
+            concept_count = concept_result.single()["total"]
+
+            rel_result = s.run(
+                "MATCH ()-[r]->() RETURN count(r) AS total",
+                timeout=_TIMEOUT
+            )
+            rel_count = rel_result.single()["total"]
+
+        return {"concepts": concept_count, "relationships": rel_count}
+    except Exception as e:
+        logger.warning(f"Graph summary query failed: {e}")
+        return {"concepts": 0, "relationships": 0}
+

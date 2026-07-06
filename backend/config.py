@@ -25,7 +25,7 @@ class Settings:
     # ── Neo4j ─────────────────────────────────────────────────────────────
     NEO4J_URI: str = os.getenv("NEO4J_URI", "bolt://localhost:7687")
     NEO4J_USER: str = os.getenv("NEO4J_USER", "neo4j")
-    NEO4J_PASSWORD: str = os.getenv("NEO4J_PASSWORD", "password")
+    NEO4J_PASSWORD: str = os.getenv("NEO4J_PASSWORD", "")
     NEO4J_DATABASE: str = os.getenv("NEO4J_DATABASE", "neo4j")
 
     # ── Storage paths ─────────────────────────────────────────────────────
@@ -66,7 +66,11 @@ class Settings:
     API_KEY: str = os.getenv("API_KEY", "")
 
     # JWT secret — reserved for future stateful session support.
-    JWT_SECRET: str = os.getenv("JWT_SECRET", "change-me-in-production")
+    JWT_SECRET: str = os.getenv("JWT_SECRET", "")
+
+    # ── Mock Login ────────────────────────────────────────────────────────
+    ADMIN_EMAIL: str = os.getenv("ADMIN_EMAIL", "admin@semsaver.com")
+    ADMIN_PASSWORD: str = os.getenv("ADMIN_PASSWORD", "")
 
     # Maximum upload file size in bytes (default: 10 MB).
     MAX_FILE_SIZE: int = int(os.getenv("MAX_FILE_SIZE", str(10 * 1024 * 1024)))

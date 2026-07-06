@@ -52,14 +52,16 @@ def expand_query(query: str, groq_api_key: str, model: str) -> list[str]:
         except Exception as e:
             logger.debug(f"Groq expansion failed ({e}) -- trying Gemini fallback.")
 
-    # 2. Fallback: Gemini
+    # 2. Fallback: Gemini (uses new google-genai SDK)
     from config import settings
     if settings.GEMINI_API_KEY:
         try:
-            import google.generativeai as genai
-            genai.configure(api_key=settings.GEMINI_API_KEY)
-            model_obj = genai.GenerativeModel(settings.GENERATION_MODEL)
-            resp = model_obj.generate_content(prompt)
+            from google import genai
+            client = genai.Client(api_key=settings.GEMINI_API_KEY)
+            resp = client.models.generate_content(
+                model=settings.GENERATION_MODEL,
+                contents=prompt,
+            )
             text = resp.text.strip()
             variants = [line.strip() for line in text.splitlines() if line.strip()][:_N_VARIANTS]
             if variants:

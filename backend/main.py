@@ -2,9 +2,11 @@
 FastAPI application — SemSaver Backend
 
 Endpoints:
-  POST /upload  — ingest PDF/PPTX files (fully local pipeline)
-  POST /chat    — hybrid RAG query (local retrieval + Groq/Gemini generation)
-  GET  /health  — health check
+  POST /upload        — ingest PDF/PPTX files (fully local pipeline)
+  POST /chat          — hybrid RAG query (local retrieval + Groq/Gemini generation)
+  GET  /status        — system status + FAISS chunk count
+  GET  /graph-summary — Neo4j concept & relationship counts
+  GET  /health        — health check (internal diagnostics)
 
 Security:
   - API key authentication (X-Api-Key header) via security.verify_api_key
@@ -86,7 +88,7 @@ async def lifespan(app: FastAPI):
 app = FastAPI(
     title="SemSaver API",
     description="Syllabus-specific AI study assistant — Hybrid Graph + Vector RAG",
-    version="2.1.0",
+    version="3.0.0",
     lifespan=lifespan,
 )
 
@@ -127,14 +129,16 @@ class UploadResponse(BaseModel):
     summaries: List[dict]
 
 
-class LoginRequest(BaseModel):
-    email: str
-    password: str
+class StatusResponse(BaseModel):
+    status: str
+    total_chunks: int
+    embedding_model: str
+    generation_model: str
 
 
-class LoginResponse(BaseModel):
-    token: str
-    role: str
+class GraphSummaryResponse(BaseModel):
+    concepts: int
+    relationships: int
 
 
 # ── Routes ────────────────────────────────────────────────────────────────────
@@ -152,28 +156,28 @@ async def health():
     }
 
 
-@app.post("/login", response_model=LoginResponse)
-async def login(req: LoginRequest):
-    """
-    Mock login endpoint for demo purposes.
-    """
-    logger.info(f"Login attempt for: {req.email}")
-    email = req.email.lower().strip()
-    password = req.password.strip()
+@app.get("/status", response_model=StatusResponse)
+async def status():
+    """Public status endpoint — returns FAISS chunk count and active model names."""
+    return StatusResponse(
+        status="ok",
+        total_chunks=vector_store.get_total_chunks(),
+        embedding_model=settings.EMBEDDING_MODEL,
+        generation_model=(
+            settings.GROQ_MODEL if settings.GROQ_API_KEY else settings.GENERATION_MODEL
+        ),
+    )
 
-    # Simple mock authentication
-    users = {
-        "student@semsaver.com": {"password": "student123", "role": "student"},
-        "professor@semsaver.com": {"password": "prof123", "role": "professor"},
-        "admin@semsaver.com": {"password": "admin123", "role": "admin"},
-    }
 
-    if email in users and users[email]["password"] == password:
-        # For demo, the token is just a base64-like string
-        token = f"demo_token_{users[email]['role']}_{uuid.uuid4().hex}"
-        return LoginResponse(token=token, role=users[email]["role"])
-    
-    raise security.safe_error("Invalid email or password.", 401)
+@app.get("/graph-summary", response_model=GraphSummaryResponse)
+async def graph_summary():
+    """Return Neo4j concept node count and total relationship count."""
+    try:
+        summary = await asyncio.to_thread(graph_store.get_summary)
+    except Exception as e:
+        logger.warning(f"graph-summary failed: {e}")
+        summary = {"concepts": 0, "relationships": 0}
+    return GraphSummaryResponse(**summary)
 
 
 @app.post("/upload", response_model=UploadResponse)

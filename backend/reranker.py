@@ -23,6 +23,12 @@ def _get_reranker():
     if _reranker is None:
         try:
             from sentence_transformers import CrossEncoder
+            import logging as ext_logging
+            
+            # Suppress the informational 'No modules.json found' log
+            ext_logging.getLogger("sentence_transformers.CrossEncoder").setLevel(ext_logging.WARNING)
+            ext_logging.getLogger("sentence_transformers.base.model").setLevel(ext_logging.WARNING)
+            
             logger.info(f"Loading cross-encoder reranker: {_RERANKER_MODEL}")
             _reranker = CrossEncoder(_RERANKER_MODEL, max_length=512)
             logger.info("Reranker ready.")
