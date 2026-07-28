@@ -8,7 +8,7 @@ Relationships:
 """
 import logging
 from neo4j import GraphDatabase
-from config import settings
+from app.core.config import settings
 
 logger = logging.getLogger(__name__)
 _driver = None

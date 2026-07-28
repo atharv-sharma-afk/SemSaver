@@ -11,11 +11,11 @@ Flow per file:
 import logging
 from pathlib import Path
 
-from config import settings
-import extraction
-import chunking
-import vector_store
-import graph_store
+from app.core.config import settings
+from app.services import extraction
+from app.services import chunking
+from app.db import vector_store
+from app.db import graph_store
 
 logger = logging.getLogger(__name__)
 

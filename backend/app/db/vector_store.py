@@ -8,8 +8,8 @@ import logging
 import numpy as np
 import faiss
 
-from config import settings
-import embeddings as emb
+from app.core.config import settings
+from app.services import embeddings as emb
 
 logger = logging.getLogger(__name__)
 

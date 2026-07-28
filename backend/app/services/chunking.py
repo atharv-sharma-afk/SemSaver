@@ -5,8 +5,8 @@ Each chunk is ~CHUNK_SIZE words with CHUNK_OVERLAP words of overlap.
 import uuid
 import logging
 
-from config import settings
-from keyword_extraction import extract_keywords
+from app.core.config import settings
+from app.services.keyword_extraction import extract_keywords
 
 logger = logging.getLogger(__name__)
 

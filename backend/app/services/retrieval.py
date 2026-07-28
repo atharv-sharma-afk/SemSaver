@@ -11,12 +11,12 @@ import re
 import time
 import logging
 
-from config import settings
-import vector_store
-import graph_store
-from keyword_extraction import extract_keywords
-from reranker import rerank
-from query_expander import expand_query
+from app.core.config import settings
+from app.db import vector_store
+from app.db import graph_store
+from app.services.keyword_extraction import extract_keywords
+from app.services.reranker import rerank
+from app.services.query_expander import expand_query
 
 logger = logging.getLogger(__name__)
 

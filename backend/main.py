@@ -1,12 +1,12 @@
-"""
+﻿"""
 FastAPI application — SemSaver Backend
 
 Endpoints:
-  POST /upload        — ingest PDF/PPTX files (fully local pipeline)
-  POST /chat          — hybrid RAG query (local retrieval + Groq/Gemini generation)
-  GET  /status        — system status + FAISS chunk count
-  GET  /graph-summary — Neo4j concept & relationship counts
-  GET  /health        — health check (internal diagnostics)
+  POST /api/v1/upload        — ingest PDF/PPTX files (fully local pipeline)
+  POST /api/v1/chat          — hybrid RAG query (local retrieval + Groq/Gemini generation)
+  GET  /api/v1/status        — system status + FAISS chunk count
+  GET  /api/v1/graph-summary — Neo4j concept & relationship counts
+  GET  /api/v1/health        — health check (internal diagnostics)
 
 Security:
   - API key authentication (X-Api-Key header) via security.verify_api_key
@@ -16,79 +16,63 @@ Security:
   - Safe error responses (no raw stack traces)
 """
 import logging
-import uuid
-import asyncio
 from contextlib import asynccontextmanager
 from pathlib import Path
-from typing import List
 
-from fastapi import Depends, FastAPI, File, Request, UploadFile
+from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from pydantic import BaseModel
 
-from config import settings
-import graph_store
-import ingestion
-import retrieval
-import chat
-import vector_store
-import security
+from app.core.config import settings
+from app.core import security
+from app.db import graph_store
+from app.api.router import router as api_router
 
 logging.basicConfig(
     level=logging.INFO,
-    format="%(asctime)s [%(levelname)s] %(name)s: %(message)s",
+    format='%(asctime)s [%(levelname)s] %(name)s: %(message)s',
 )
 logger = logging.getLogger(__name__)
 
-# ── Rate limiter (optional — disabled if slowapi not installed) ───────────────
 _limiter = security.get_limiter()
-
-
-# ── Lifespan ──────────────────────────────────────────────────────────────────
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     Path(settings.UPLOAD_DIR).mkdir(parents=True, exist_ok=True)
     try:
         graph_store.create_indexes()
-        logger.info("Neo4j indexes ready.")
+        logger.info('Neo4j indexes ready.')
     except Exception as e:
-        logger.warning(f"Neo4j not available (graph features disabled): {e}")
+        logger.warning(f'Neo4j not available (graph features disabled): {e}')
 
     if not settings.API_KEY:
         logger.warning(
-            "API_KEY is not set — authentication is DISABLED. "
-            "Set API_KEY in .env before deploying to production."
+            'API_KEY is not set — authentication is DISABLED. '
+            'Set API_KEY in .env before deploying to production.'
         )
 
-    # Pre-load embedding model to avoid first-request latency (~40s cold start)
     try:
-        import embeddings
+        from app.services import embeddings
         embeddings._get_model()
-        logger.info("Embedding model pre-loaded successfully.")
+        logger.info('Embedding model pre-loaded successfully.')
     except Exception as e:
-        logger.warning(f"Failed to pre-load embedding model: {e}")
+        logger.warning(f'Failed to pre-load embedding model: {e}')
 
-    # Pre-load reranker to avoid first-request latency (only if enabled)
     if settings.RERANKER_ENABLED:
         try:
-            import reranker
+            from app.services import reranker
             reranker._get_reranker()
         except Exception as e:
-            logger.warning(f"Failed to pre-load reranker: {e}")
+            logger.warning(f'Failed to pre-load reranker: {e}')
     else:
-        logger.info("Reranker disabled — skipping pre-load.")
+        logger.info('Reranker disabled — skipping pre-load.')
 
     yield
     graph_store.close_driver()
 
-
-# ── App ───────────────────────────────────────────────────────────────────────
-
 app = FastAPI(
-    title="SemSaver API",
-    description="Syllabus-specific AI study assistant — Hybrid Graph + Vector RAG",
-    version="3.0.0",
+    title='SemSaver API',
+    description='Syllabus-specific AI study assistant — Hybrid Graph + Vector RAG',
+    version='3.0.0',
     lifespan=lifespan,
 )
 
@@ -96,8 +80,8 @@ app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.ALLOWED_ORIGINS,
     allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_methods=['*'],
+    allow_headers=['*'],
 )
 
 if _limiter is not None:
@@ -109,149 +93,4 @@ if _limiter is not None:
     except ImportError:
         pass
 
-
-# ── Pydantic models ───────────────────────────────────────────────────────────
-
-class ChatRequest(BaseModel):
-    query: str
-
-
-class ChatResponse(BaseModel):
-    answer: str
-    sources: List[dict]
-    confidence: float
-    graph_path: List[str]
-
-
-class UploadResponse(BaseModel):
-    message: str
-    files: List[str]
-    summaries: List[dict]
-
-
-class StatusResponse(BaseModel):
-    status: str
-    total_chunks: int
-    embedding_model: str
-    generation_model: str
-
-
-class GraphSummaryResponse(BaseModel):
-    concepts: int
-    relationships: int
-
-
-# ── Routes ────────────────────────────────────────────────────────────────────
-
-@app.get("/health")
-async def health():
-    return {
-        "status": "ok",
-        "total_chunks": vector_store.get_total_chunks(),
-        "embedding_model": settings.EMBEDDING_MODEL,
-        "generation_model": (
-            settings.GROQ_MODEL if settings.GROQ_API_KEY else settings.GENERATION_MODEL
-        ),
-        "auth_enabled": bool(settings.API_KEY),
-    }
-
-
-@app.get("/status", response_model=StatusResponse)
-async def status():
-    """Public status endpoint — returns FAISS chunk count and active model names."""
-    return StatusResponse(
-        status="ok",
-        total_chunks=vector_store.get_total_chunks(),
-        embedding_model=settings.EMBEDDING_MODEL,
-        generation_model=(
-            settings.GROQ_MODEL if settings.GROQ_API_KEY else settings.GENERATION_MODEL
-        ),
-    )
-
-
-@app.get("/graph-summary", response_model=GraphSummaryResponse)
-async def graph_summary():
-    """Return Neo4j concept node count and total relationship count."""
-    try:
-        summary = await asyncio.to_thread(graph_store.get_summary)
-    except Exception as e:
-        logger.warning(f"graph-summary failed: {e}")
-        summary = {"concepts": 0, "relationships": 0}
-    return GraphSummaryResponse(**summary)
-
-
-@app.post("/upload", response_model=UploadResponse)
-async def upload_files(
-    request: Request,
-    files: List[UploadFile] = File(...),
-    _auth: None = Depends(security.verify_api_key),
-):
-    if not files:
-        raise security.safe_error("No files provided.", 400)
-
-    security.log_request(
-        "/upload",
-        extra={"file_count": len(files), "file_names": [f.filename for f in files]},
-    )
-
-    summaries: list[dict] = []
-    saved_names: list[str] = []
-
-    for file in files:
-        # Validates extension + size; returns raw bytes
-        content: bytes = await security.validate_upload(file)
-
-        # UUID-prefix filename prevents path traversal
-        safe_name = security.sanitize_filename(file.filename or "upload")
-        dest = Path(settings.UPLOAD_DIR) / safe_name
-        dest.write_bytes(content)
-        saved_names.append(safe_name)
-        logger.info(f"Saved upload: {safe_name} ({len(content)} bytes)")
-
-        try:
-            summary = ingestion.ingest_file(str(dest))
-            summaries.append(summary)
-        except Exception as e:
-            logger.error(f"Ingestion failed for {safe_name}: {e}")
-            summaries.append({
-                "file": safe_name,
-                "error": "Ingestion failed. Check server logs.",
-            })
-
-    return UploadResponse(
-        message=f"Ingested {len(saved_names)} file(s).",
-        files=saved_names,
-        summaries=summaries,
-    )
-
-
-@app.post("/chat", response_model=ChatResponse)
-async def chat_endpoint(
-    request: Request,
-    req: ChatRequest,
-    _auth: None = Depends(security.verify_api_key),
-):
-    query = req.query.strip()
-    if not query:
-        raise security.safe_error("Query cannot be empty.", 400)
-
-    # Strip prompt injection patterns before any downstream processing
-    query = security.sanitize_query(query)
-
-    security.log_request("/chat")
-
-    try:
-        # OFF-LOAD TO THREAD: prevent blocking the event loop
-        result = await asyncio.to_thread(retrieval.retrieve, query)
-    except Exception as e:
-        logger.error(f"Retrieval error: {e}")
-        raise security.safe_error("Retrieval failed. Please try again.", 500)
-
-    try:
-        # OFF-LOAD TO THREAD: prevent blocking the event loop
-        response = await asyncio.to_thread(chat.generate_answer, query, result)
-    except Exception as e:
-        logger.error(f"Generation error: {e}")
-        raise security.safe_error("Answer generation failed. Please try again.", 500)
-
-    return ChatResponse(**response)
+app.include_router(api_router, prefix='/api/v1')

@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+﻿import React, { useState, useEffect, useRef } from 'react';
 
 const UploadPanel = ({ onUploadComplete }) => {
   const [files, setFiles] = useState(() => {
@@ -30,7 +30,7 @@ const UploadPanel = ({ onUploadComplete }) => {
     }, 220);
 
     try {
-      const response = await fetch('http://localhost:8001/upload', {
+      const response = await fetch('http://localhost:8001/api/v1/upload', {
         method: 'POST',
         body: formData,
       });
@@ -46,9 +46,9 @@ const UploadPanel = ({ onUploadComplete }) => {
         name: file.name,
         size: `${(file.size / (1024 * 1024)).toFixed(1)} MB`,
         status: 'Indexed',
-        chunks: summary.chunks_created ?? summary.chunk_count ?? '—',
-        concepts: summary.keywords_extracted ?? summary.concepts ?? '—',
-        nodes: summary.graph_nodes ?? summary.nodes ?? '—',
+        chunks: summary.chunks_created ?? summary.chunk_count ?? 'â€”',
+        concepts: summary.keywords_extracted ?? summary.concepts ?? 'â€”',
+        nodes: summary.graph_nodes ?? summary.nodes ?? 'â€”',
       };
 
       setFiles(prev => [newFile, ...prev]);
@@ -81,7 +81,7 @@ const UploadPanel = ({ onUploadComplete }) => {
       <div>
         <span className="text-[10px] font-semibold tracking-[0.2em] text-primary/70 uppercase block mb-1">Section 01</span>
         <h2 className="text-2xl font-bold text-white tracking-tight">Course Material Upload</h2>
-        <p className="text-white/40 text-sm mt-1">PDF, PPTX, DOCX, TXT — up to 50 MB</p>
+        <p className="text-white/40 text-sm mt-1">PDF, PPTX, DOCX, TXT â€” up to 50 MB</p>
       </div>
 
       {/* Drop Zone */}
@@ -109,7 +109,7 @@ const UploadPanel = ({ onUploadComplete }) => {
           <span className="material-symbols-outlined text-4xl text-primary/70 group-hover:text-primary transition-colors">cloud_upload</span>
         </div>
         <p className="text-white/80 font-medium text-sm">Drag & drop or <span className="text-primary">browse</span></p>
-        <p className="text-white/30 text-xs mt-1">PDF · PPTX · DOCX · TXT</p>
+        <p className="text-white/30 text-xs mt-1">PDF Â· PPTX Â· DOCX Â· TXT</p>
 
         {/* Progress */}
         {isUploading && (
@@ -124,7 +124,7 @@ const UploadPanel = ({ onUploadComplete }) => {
             <div className="flex items-center gap-1.5">
               <div className="w-1.5 h-1.5 rounded-full bg-primary animate-pulse" />
               <span className="text-primary text-[10px] font-semibold tracking-widest uppercase">
-                {uploadProgress < 100 ? 'Processing…' : 'Indexed ✓'}
+                {uploadProgress < 100 ? 'Processingâ€¦' : 'Indexed âœ“'}
               </span>
             </div>
           </div>

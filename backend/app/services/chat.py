@@ -13,8 +13,8 @@ import re
 import time
 from statistics import mean
 
-from config import settings
-from prompt_builder import build_prompt
+from app.core.config import settings
+from app.services.prompt_builder import build_prompt
 
 logger = logging.getLogger(__name__)
 

@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+﻿import React, { useState, useEffect, useCallback } from 'react';
 
 const StatCard = ({ icon, label, value, color = 'primary', loading }) => (
   <div className="glass-panel rounded-2xl p-5 flex items-center gap-4 hover:bg-white/[0.07] transition-all duration-300 group">
@@ -34,8 +34,8 @@ const StatsPanel = ({ refreshKey }) => {
   const fetchStats = useCallback(async () => {
     try {
       const [statusRes, graphRes] = await Promise.all([
-        fetch('http://localhost:8001/status'),
-        fetch('http://localhost:8001/graph-summary'),
+        fetch('http://localhost:8001/api/v1/status'),
+        fetch('http://localhost:8001/api/v1/graph-summary'),
       ]);
       const statusData = await statusRes.json();
       const graphData = await graphRes.json();
@@ -109,7 +109,7 @@ const StatsPanel = ({ refreshKey }) => {
         {['Upload', 'Extract', 'Embed', 'FAISS', 'Neo4j', 'Retrieve', 'Generate'].map((step, i, arr) => (
           <React.Fragment key={step}>
             <span className="text-white/25 text-[10px] font-semibold tracking-widest uppercase">{step}</span>
-            {i < arr.length - 1 && <span className="text-white/10 text-xs">→</span>}
+            {i < arr.length - 1 && <span className="text-white/10 text-xs">â†’</span>}
           </React.Fragment>
         ))}
       </div>

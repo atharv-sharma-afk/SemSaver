@@ -1,0 +1,64 @@
+﻿version: '3.8'
+
+services:
+  # ── Backend (FastAPI + LangGraph) ───────────────────────────
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: semsaver-backend
+    ports:
+      - "8001:8001"
+    volumes:
+      - ./backend:/app
+      # Map the FAISS vector database to persist across restarts
+      - vector_data:/app/faiss_data
+    environment:
+      # Inject all environment variables from .env
+      - NEO4J_URI=\
+      - NEO4J_USER=\
+      - NEO4J_PASSWORD=\
+      - GROQ_API_KEY=\
+      - API_KEY=\
+    depends_on:
+      - neo4j
+    networks:
+      - semsaver_network
+
+  # ── Frontend (React via Nginx) ──────────────────────────────
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: semsaver-frontend
+    ports:
+      - "3000:80"
+    depends_on:
+      - backend
+    networks:
+      - semsaver_network
+
+  # ── Neo4j (Graph Database) ──────────────────────────────────
+  neo4j:
+    image: neo4j:5.19.0
+    container_name: semsaver-neo4j
+    ports:
+      - "7474:7474" # HTTP port (Browser interface)
+      - "7687:7687" # Bolt port (Driver connection)
+    volumes:
+      - neo4j_data:/data
+    environment:
+      # Set initial password for Neo4j instance
+      - NEO4J_AUTH=\/\
+    networks:
+      - semsaver_network
+
+# Define persistent volumes
+volumes:
+  neo4j_data:
+  vector_data:
+
+# Define custom network for container communication
+networks:
+  semsaver_network:
+    driver: bridge

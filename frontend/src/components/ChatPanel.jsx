@@ -1,6 +1,6 @@
-import React, { useState, useEffect, useRef } from 'react';
+﻿import React, { useState, useEffect, useRef } from 'react';
 
-// ── Sources collapsible ───────────────────────────────────────────────────────
+// â”€â”€ Sources collapsible â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 const SourcesSection = ({ sources }) => {
   const [open, setOpen] = useState(false);
   if (!sources || sources.length === 0) return null;
@@ -21,7 +21,7 @@ const SourcesSection = ({ sources }) => {
               <span className="material-symbols-outlined text-primary/40 text-base mt-0.5 shrink-0">description</span>
               <div className="min-w-0">
                 <p className="text-white/80 text-xs font-semibold leading-tight truncate">
-                  {src.title ? `${src.title}${src.page ? ` — p.${src.page}` : ''}` : 'Source'}
+                  {src.title ? `${src.title}${src.page ? ` â€” p.${src.page}` : ''}` : 'Source'}
                 </p>
                 <p className="text-white/40 text-xs leading-relaxed mt-1 line-clamp-2">{src.content}</p>
               </div>
@@ -33,7 +33,7 @@ const SourcesSection = ({ sources }) => {
   );
 };
 
-// ── Graph Path pill list ──────────────────────────────────────────────────────
+// â”€â”€ Graph Path pill list â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 const GraphPath = ({ path }) => {
   if (!path || path.length === 0) return null;
   return (
@@ -44,19 +44,19 @@ const GraphPath = ({ path }) => {
           <span className="px-2 py-0.5 rounded-full bg-secondary/10 border border-secondary/20 text-secondary/80 text-[10px] font-semibold">
             {node}
           </span>
-          {i < path.length - 1 && <span className="text-white/20 text-xs">→</span>}
+          {i < path.length - 1 && <span className="text-white/20 text-xs">â†’</span>}
         </React.Fragment>
       ))}
     </div>
   );
 };
 
-// ── Main ChatPanel ────────────────────────────────────────────────────────────
+// â”€â”€ Main ChatPanel â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 const ChatPanel = () => {
   const [messages, setMessages] = useState([
     {
       role: 'assistant',
-      text: "Hello! Upload your course materials and ask me anything — I'll answer strictly from your documents.",
+      text: "Hello! Upload your course materials and ask me anything â€” I'll answer strictly from your documents.",
       confidence: 1.0,
       sources: [],
       graph_path: [],
@@ -97,7 +97,7 @@ const ChatPanel = () => {
       setIsTyping(true);
       const controller = new AbortController();
       const timeout = setTimeout(() => controller.abort(), 60000);
-      const res = await fetch('http://localhost:8001/chat', {
+      const res = await fetch('http://localhost:8001/api/v1/chat', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ query: text }),
@@ -115,7 +115,7 @@ const ChatPanel = () => {
       });
     } catch (err) {
       const msg = err.name === 'AbortError' ? 'Request timed out.' : 'Error connecting to AI engine.';
-      setMessages(prev => [...prev, { role: 'assistant', text: `⚠️ ${msg}`, confidence: 0, sources: [], graph_path: [] }]);
+      setMessages(prev => [...prev, { role: 'assistant', text: `âš ï¸ ${msg}`, confidence: 0, sources: [], graph_path: [] }]);
       setIsTyping(false);
     }
   };
@@ -206,7 +206,7 @@ const ChatPanel = () => {
             value={inputText}
             onChange={e => setInputText(e.target.value)}
             disabled={isTyping}
-            placeholder="Ask anything about your course materials…"
+            placeholder="Ask anything about your course materialsâ€¦"
             className="w-full bg-white/5 border border-white/10 rounded-2xl py-4 pl-5 pr-16 text-white placeholder:text-white/25 focus:ring-1 focus:ring-primary/50 focus:border-primary/40 outline-none transition-all duration-300 text-sm"
           />
           <button
