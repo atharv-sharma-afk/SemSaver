@@ -77,8 +77,23 @@ def ingest_file(file_path: str) -> dict:
         logger.warning(f"Graph build failed (Neo4j may not be running): {e}")
 
     logger.info(f"━━ Done: {file_name} ━━")
+    chunk_previews = [
+        {
+            "chunk_index": idx,
+            "chunk_id": c["chunk_id"],
+            "page_number": c["page_number"],
+            "word_count": len(c["text"].split()),
+            "text_preview": (c["text"][:280] + "...") if len(c["text"]) > 280 else c["text"],
+            "keywords": c.get("keywords", [])[:5],
+        }
+        for idx, c in enumerate(chunks[:5], start=1)
+    ]
     return {
         "file": file_name,
+        "pages": len(pages),
         "chunks": len(chunks),
         "keywords": total_keywords,
+        "chunk_size": settings.CHUNK_SIZE,
+        "chunk_overlap": settings.CHUNK_OVERLAP,
+        "chunk_previews": chunk_previews,
     }

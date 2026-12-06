@@ -1,56 +1,162 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
+import { API_BASE } from './api';
 import UploadPanel from './components/UploadPanel';
 import ChatPanel from './components/ChatPanel';
-import StatsPanel from './components/StatsPanel';
+import SourcesPanel from './components/SourcesPanel';
+import IndexingView from './components/IndexingView';
 
 function App() {
-  // Used to trigger StatsPanel refresh after an upload completes
-  const [uploadKey, setUploadKey] = useState(0);
+  const [documents, setDocuments] = useState([]);
+  const [selectedDoc, setSelectedDoc] = useState(null);
+  const [activeTab, setActiveTab] = useState('chat'); // 'chat' | 'indexing'
+  const [sourcesOpen, setSourcesOpen] = useState(false);
+  const [activeSources, setActiveSources] = useState([]);
+
+  // Sync persisted documents from backend on mount
+  useEffect(() => {
+    let mounted = true;
+    fetch(`${API_BASE}/documents`)
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (!mounted || !data?.documents) return;
+        const mapped = data.documents.map((d) => ({
+          id: d.source_file,
+          name: d.name,
+          source_file: d.source_file,
+          pages: d.pages,
+          chunks: d.chunks,
+          chunk_size: d.chunk_size,
+          chunk_overlap: d.chunk_overlap,
+          chunk_previews: [],
+        }));
+        setDocuments(mapped);
+      })
+      .catch(() => {});
+    return () => {
+      mounted = false;
+    };
+  }, []);
+
+  const handleUploadSuccess = useCallback((docEntry) => {
+    setDocuments((prev) => {
+      const filtered = prev.filter((d) => d.id !== docEntry.id);
+      return [docEntry, ...filtered];
+    });
+    setSelectedDoc(docEntry);
+  }, []);
+
+  const handleSelectDocument = useCallback((doc) => {
+    setSelectedDoc(doc);
+    setActiveTab('indexing');
+  }, []);
+
+  const handleSourcesReady = useCallback((sources) => {
+    setActiveSources(sources || []);
+  }, []);
+
+  const handleOpenSidePanel = useCallback((sources) => {
+    if (sources) setActiveSources(sources);
+    setSourcesOpen(true);
+  }, []);
+
+  const totalChunks = documents.reduce((acc, d) => acc + (d.chunks || 0), 0);
 
   return (
-    <div className="min-h-screen bg-background text-on-background relative overflow-hidden">
-      {/* Ambient background glow */}
-      <div className="fixed inset-0 pointer-events-none z-0 overflow-hidden">
-        <div className="absolute top-[-20%] left-[20%] w-[600px] h-[600px] rounded-full bg-primary/5 blur-[120px]" />
-        <div className="absolute bottom-[-10%] right-[10%] w-[500px] h-[500px] rounded-full bg-secondary/5 blur-[100px]" />
-      </div>
-
-      <div className="relative z-10 flex flex-col min-h-screen max-w-[1400px] mx-auto px-6 lg:px-10 py-8">
-
-        {/* ── Top Header ─────────────────────────────────────────────────── */}
-        <header className="flex items-center justify-between mb-10 shrink-0">
-          <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-primary/80 to-secondary/80 flex items-center justify-center shadow-[0_0_20px_rgba(166,200,255,0.3)]">
-              <span className="material-symbols-outlined text-background text-lg" style={{ fontVariationSettings: "'FILL' 1" }}>terminal</span>
+    <div className="h-screen flex flex-col bg-slate-50 text-slate-900 overflow-hidden font-sans">
+      {/* Minimal Header */}
+      <header className="h-14 shrink-0 border-b border-slate-200 bg-white px-5 flex items-center justify-between">
+        <div className="flex items-center gap-4">
+          <div className="flex items-center gap-2.5">
+            <div className="w-8 h-8 rounded-lg bg-blue-600 text-white flex items-center justify-center">
+              <span className="material-symbols-outlined text-lg">auto_stories</span>
             </div>
-            <span className="text-xl font-bold tracking-tight text-white">SemSaver</span>
+            <span className="text-base font-semibold tracking-tight text-slate-900">
+              SemSaver
+            </span>
           </div>
-          <div className="flex items-center gap-2 px-4 py-2 rounded-full bg-white/5 border border-white/10">
-            <div className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-            <span className="text-white/50 text-xs font-semibold">AI Pipeline Active</span>
-          </div>
-        </header>
 
-        {/* ── Main Two-Column Layout ──────────────────────────────────────── */}
-        <main className="flex-1 grid grid-cols-1 xl:grid-cols-[420px_1fr] gap-8 min-h-0">
+          <nav className="flex items-center gap-1 bg-slate-100 p-1 rounded-lg">
+            <button
+              type="button"
+              data-testid="tab-chat"
+              onClick={() => setActiveTab('chat')}
+              className={`px-3 py-1 rounded-md text-xs font-medium transition-colors ${
+                activeTab === 'chat'
+                  ? 'bg-white text-slate-900 border border-slate-200/80'
+                  : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              Chat
+            </button>
+            <button
+              type="button"
+              data-testid="tab-indexing"
+              onClick={() => setActiveTab('indexing')}
+              className={`px-3 py-1 rounded-md text-xs font-medium transition-colors ${
+                activeTab === 'indexing'
+                  ? 'bg-white text-slate-900 border border-slate-200/80'
+                  : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              Indexing
+            </button>
+          </nav>
+        </div>
 
-          {/* Left column — Upload */}
-          <aside className="glass-panel rounded-3xl p-7 flex flex-col overflow-y-auto max-h-[80vh] xl:max-h-none">
-            <UploadPanel onUploadComplete={() => setUploadKey(k => k + 1)} />
-          </aside>
+        <div className="flex items-center gap-3">
+          <span className="hidden sm:inline-flex items-center px-2.5 py-1 rounded-full bg-slate-100 text-slate-600 text-xs font-medium">
+            {documents.length} docs · {totalChunks} chunks
+          </span>
 
-          {/* Right column — Chat */}
-          <section className="glass-panel rounded-3xl p-7 flex flex-col overflow-hidden max-h-[80vh] xl:max-h-none">
-            <ChatPanel />
-          </section>
+          <button
+            type="button"
+            data-testid="toggle-sources-btn"
+            onClick={() => setSourcesOpen((v) => !v)}
+            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors ${
+              sourcesOpen
+                ? 'bg-blue-50 border-blue-200 text-blue-700'
+                : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50'
+            }`}
+          >
+            <span className="material-symbols-outlined text-base">dock_to_left</span>
+            <span>Sources ({activeSources.length})</span>
+          </button>
+        </div>
+      </header>
 
+      {/* Main 3-pane Workspace */}
+      <div className="flex-1 flex min-h-0 overflow-hidden">
+        {/* Left Sidebar */}
+        <aside className="w-80 shrink-0 border-r border-slate-200 bg-white flex flex-col overflow-hidden">
+          <UploadPanel
+            documents={documents}
+            selectedDocId={selectedDoc?.id}
+            onSelectDocument={handleSelectDocument}
+            onUploadSuccess={handleUploadSuccess}
+          />
+        </aside>
+
+        {/* Center Main Area */}
+        <main className="flex-1 flex flex-col min-w-0 min-h-0 overflow-hidden">
+          {activeTab === 'indexing' ? (
+            <IndexingView
+              documentInfo={selectedDoc || documents[0] || null}
+              onBackToChat={() => setActiveTab('chat')}
+            />
+          ) : (
+            <ChatPanel
+              onSourcesReady={handleSourcesReady}
+              onOpenSidePanel={handleOpenSidePanel}
+            />
+          )}
         </main>
 
-        {/* ── Bottom Stats Panel ──────────────────────────────────────────── */}
-        <footer className="shrink-0 mt-8">
-          <StatsPanel refreshKey={uploadKey} />
-        </footer>
-
+        {/* Right Collapsible Sources Panel */}
+        <SourcesPanel
+          isOpen={sourcesOpen}
+          sources={activeSources}
+          onClose={() => setSourcesOpen(false)}
+        />
       </div>
     </div>
   );

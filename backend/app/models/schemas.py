@@ -1,8 +1,9 @@
-﻿from pydantic import BaseModel
-from typing import List
+from pydantic import BaseModel, Field
+from typing import List, Optional
 
 class ChatRequest(BaseModel):
     query: str
+    history: List[dict] = Field(default_factory=list)
 
 class ChatResponse(BaseModel):
     answer: str

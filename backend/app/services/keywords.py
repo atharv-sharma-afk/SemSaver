@@ -17,7 +17,7 @@ _vectorizer = None
 def _get_model():
     global _kw_model
     if _kw_model is None:
-        from config import settings
+        from app.core.config import settings
         from keybert import KeyBERT
         logger.info(f"Loading KeyBERT model: {settings.KEYWORD_MODEL}")
         _kw_model = KeyBERT(model=settings.KEYWORD_MODEL)

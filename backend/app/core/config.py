@@ -45,6 +45,7 @@ class Settings:
     CHUNK_OVERLAP: int = int(os.getenv("CHUNK_OVERLAP", "100"))  # words overlap
     TOP_K_KEYWORDS: int = int(os.getenv("TOP_K_KEYWORDS", "10"))
     TOP_K_VECTOR: int = int(os.getenv("TOP_K_VECTOR", "5"))
+    LLM_TEMPERATURE: float = float(os.getenv("LLM_TEMPERATURE", "0.25"))
 
     # ── Improvement A: Cross-Encoder Reranker ─────────────────────────────
     RERANKER_MODEL: str = os.getenv("RERANKER_MODEL", "BAAI/bge-reranker-base")

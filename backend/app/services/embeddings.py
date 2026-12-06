@@ -26,7 +26,7 @@ _model = None
 def _get_model():
     global _model
     if _model is None:
-        from config import settings
+        from app.core.config import settings
         from sentence_transformers import SentenceTransformer
 
         model_name = settings.EMBEDDING_MODEL

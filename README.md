@@ -1,4 +1,4 @@
-﻿<div align="center">
+<div align="center">
   <h1>🚀 SemSaver</h1>
   <p><strong>A Production-Grade Hybrid RAG Application for Academic Document Retrieval</strong></p>
 
@@ -118,6 +118,27 @@ For a deep dive into the architecture, deployment instructions, and API endpoint
 - [API Endpoints](docs/API.md)
 - [Deployment](docs/Deployment.md)
 - [System Design Trade-offs](docs/SystemDesign.md)
+
+---
+
+## 📸 PPT Screenshot Generator
+
+To generate high-resolution (`1440×900` @2x) presentation screenshots into `docs/screenshots/` (creating a sample PDF in `samples/` if missing):
+
+```powershell
+# 1. Install Playwright in backend/venv (first time only)
+.\backend\venv\Scripts\pip.exe install playwright
+
+# 2. Run the screenshot script (starts isolated backend + frontend automatically)
+.\backend\venv\Scripts\python.exe scripts\capture_screenshots.py
+```
+
+Outputs saved to `docs/screenshots/`:
+- `01_home.png` — empty dashboard
+- `02_upload_document.png` — document uploaded
+- `03_chunk_creation.png` — indexing summary & chunk previews
+- `04_question_answer.png` — grounded structured answer
+- `05_sources_chunks.png` — answer with Sources / Retrieved Chunks panel open
 
 ---
 

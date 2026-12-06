@@ -7,19 +7,24 @@ Relationships:
   PART_OF      — substring containment (e.g. "array" PART_OF "ArrayList")
 """
 import logging
+import time
 from neo4j import GraphDatabase
 from app.core.config import settings
 
 logger = logging.getLogger(__name__)
 _driver = None
+_last_failed_at = 0.0
+_RETRY_COOLDOWN_S = 60.0
 
 # Strict timeouts for graph operations
 _TIMEOUT = 5.0 
 
 
 def get_driver():
-    global _driver
+    global _driver, _last_failed_at
     if _driver is None:
+        if _last_failed_at and (time.monotonic() - _last_failed_at) < _RETRY_COOLDOWN_S:
+            return None
         try:
             # Configure driver with connection and pool timeouts
             _driver = GraphDatabase.driver(
@@ -31,9 +36,11 @@ def get_driver():
             )
             # Verify connectivity immediately
             _driver.verify_connectivity()
+            _last_failed_at = 0.0
         except Exception as e:
             logger.error(f"Failed to initialize Neo4j driver: {e}")
             _driver = None
+            _last_failed_at = time.monotonic()
     return _driver
 
 

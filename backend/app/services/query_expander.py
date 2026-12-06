@@ -53,7 +53,7 @@ def expand_query(query: str, groq_api_key: str, model: str) -> list[str]:
             logger.debug(f"Groq expansion failed ({e}) -- trying Gemini fallback.")
 
     # 2. Fallback: Gemini (uses new google-genai SDK)
-    from config import settings
+    from app.core.config import settings
     if settings.GEMINI_API_KEY:
         try:
             from google import genai
